@@ -1,0 +1,35 @@
+[package]
+name        = "unsid"
+version     = "0.1.0"
+edition     = "2021"
+description = "SID → stereo WAV via dual-chip faux-stereo (MOS 6581 left / MOS 8580 right)"
+authors     = ["unsid contributors"]
+license     = "MIT"
+
+[[bin]]
+name = "unsid"
+path = "src/main.rs"
+
+[dependencies]
+# FFI bindings to libsidplayfp — local fixed version
+sidplayfp-sys = { path = "sidplayfp-sys" }
+
+# CLI argument parsing
+clap   = { version = "4", features = ["derive"] }
+
+# WAV file writing — pure Rust, zero C dependencies
+hound  = "3"
+
+# Ergonomic error handling
+anyhow = "1"
+
+# MD5 for Songlengths.txt lookup
+md5 = "0.7"
+
+# HTTP client for downloading missing database
+reqwest = { version = "0.11", features = ["blocking"] }
+
+[profile.release]
+opt-level     = 3
+lto           = true
+codegen-units = 1
