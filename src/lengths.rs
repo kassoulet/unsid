@@ -15,25 +15,30 @@ impl SongLengths {
         let reader = BufReader::new(file);
         let mut lengths = HashMap::new();
         let mut paths = HashMap::new();
+        let mut current_path = String::new();
 
         for line in reader.lines() {
             let line = line?;
-            if line.starts_with(';') || line.is_empty() || !line.contains('=') {
+            if line.is_empty() {
                 continue;
             }
 
-            // Format: <MD5>=<length1> <length2> ... ; <path>
+            if line.starts_with(';') {
+                current_path = line[1..].trim().to_string();
+                continue;
+            }
+
+            if !line.contains('=') {
+                continue;
+            }
+
             let parts: Vec<&str> = line.split('=').collect();
             if parts.len() < 2 {
                 continue;
             }
 
             let md5 = parts[0].to_lowercase();
-            let rest = parts[1];
-            
-            let mut parts_rest = rest.split(';');
-            let data = parts_rest.next().unwrap_or("").trim();
-            let path_part = parts_rest.next().map(|s| s.trim()).unwrap_or("");
+            let data = parts[1].trim();
             
             let mut song_times = Vec::new();
             for time_str in data.split_whitespace() {
@@ -44,8 +49,8 @@ impl SongLengths {
             
             if !song_times.is_empty() {
                 lengths.insert(md5, song_times.clone());
-                if !path_part.is_empty() {
-                    paths.insert(path_part.to_lowercase(), song_times);
+                if !current_path.is_empty() {
+                    paths.insert(current_path.to_lowercase(), song_times);
                 }
             }
         }
@@ -62,10 +67,20 @@ impl SongLengths {
     }
 
     pub fn get_by_path(&self, path: &str, tune: u32) -> Option<u32> {
-        self.paths.get(&path.to_lowercase()).and_then(|times| {
-            let idx = (tune.saturating_sub(1)) as usize;
-            times.get(idx).copied()
-        })
+        let input_path = Path::new(path);
+        if let Some(file_name) = input_path.file_name() {
+            let file_name_lower = file_name.to_string_lossy().to_lowercase();
+            self.paths.iter().find(|(k, _)| {
+                let k_norm = k.replace('\\', "/");
+                k_norm.ends_with(&file_name_lower)
+            })
+            .and_then(|(_, times)| {
+                let idx = (tune.saturating_sub(1)) as usize;
+                times.get(idx).copied()
+            })
+        } else {
+            None
+        }
     }
 }
 
