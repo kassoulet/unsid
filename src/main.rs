@@ -232,7 +232,7 @@ fn main() -> Result<()> {
     if !db_path.exists() {
         lengths::download_db().ok();
     }
-    
+
     let db = if db_path.exists() {
         lengths::SongLengths::load(&db_path).ok()
     } else {
@@ -268,6 +268,10 @@ fn main() -> Result<()> {
         None
     };
 
+    if detected_duration.is_none() && args.duration == 0 {
+        eprintln!("⚠️ WARNING: Song duration not detected. Using 5-minute safety cap.");
+    }
+
     let max_ms: u64 = if args.duration > 0 {
         args.duration as u64 * 1_000
     } else if let Some(d) = detected_duration {
@@ -284,35 +288,27 @@ fn main() -> Result<()> {
         "300 s (safety cap)".to_string()
     };
     println!("\nRendering sub-tune #{tune_num} at {} Hz — max {dur_label}", args.rate);
-    println!("  Left  →  MOS 6581  filter curve {:.2}", args.filter_6581);
-    println!("  Right →  MOS 8580  filter curve {:.2} (Digiboost: {})\n", args.filter_8580, if args.digiboost { "on" } else { "off" });
-
-    // ── Build both engines ───────────────────────────────────────────────────
-    let eng_left = unsafe {
-        Engine::new(
-            tune,
-            tune_num,
-            args.rate,
-            MOS6581,
-            args.filter_6581,
-            args.filter_8580,
-            args.digiboost,
-        )
-        .context("Failed to initialise MOS 6581 engine")?
-    };
-
-    let eng_right = unsafe {
-        Engine::new(
-            tune,
-            tune_num,
-            args.rate,
-            MOS8580,
-            args.filter_6581,
-            args.filter_8580,
-            args.digiboost,
-        )
-        .context("Failed to initialise MOS 8580 engine")?
-    };
+    
+    // ── Build engines ───────────────────────────────────────────────────────
+    let mut engines = Vec::new();
+    if args.stems {
+        for &model in &[MOS6581, MOS8580] {
+            for voice in 0..3 {
+                let eng = unsafe {
+                    Engine::new(tune, tune_num, args.rate, model, args.filter_6581, args.filter_8580, args.digiboost)?
+                };
+                unsafe {
+                    for m in 0..3 {
+                        SidPlayFp_mute(eng.engine, 0, m, m == voice);
+                    }
+                }
+                engines.push(eng);
+            }
+        }
+    } else {
+        engines.push(unsafe { Engine::new(tune, tune_num, args.rate, MOS6581, args.filter_6581, args.filter_8580, args.digiboost)? });
+        engines.push(unsafe { Engine::new(tune, tune_num, args.rate, MOS8580, args.filter_6581, args.filter_8580, args.digiboost)? });
+    }
 
     // ── WAV writer(s) ───────────────────────────────────────────────────────
     let spec = WavSpec {
@@ -327,24 +323,20 @@ fn main() -> Result<()> {
         let stereo_spec = WavSpec { channels: 2, ..spec };
         wavs.push(WavWriter::create(&output, stereo_spec)?);
     } else {
-        for chip in ["6581", "8580"] {
-            for voice in 0..4 { // 0-2 = voices, 3 = samples
+        for &chip in &["6581", "8580"] {
+            for voice in 0..3 {
                 let mut p = output.clone();
-                p.set_file_name(format!("{}_{}_{}.wav", output.file_stem().unwrap().to_string_lossy(), chip, voice));
+                let stem = output.file_stem().unwrap().to_string_lossy();
+                p.set_file_name(format!("{}_{}_{}.wav", stem, chip, voice));
                 wavs.push(WavWriter::create(&p, spec)?);
             }
         }
     }
-    
-    // We need 2 engines for stereo, and 2 engines for stems (one for each model)
-    // Actually, stems mode needs to isolate voices.
-    // We can run the same tune through two engines and mute voices.
-    
+
     // ── Render loop ──────────────────────────────────────────────────────────
     let chunk          = args.chunk;
-    // We need buffers for 6 channels in stems mode, 2 in stereo.
-    let mut buffers    = vec![vec![0i16; chunk]; if args.stems { 6 } else { 2 }];
-    
+    let mut buffers    = vec![vec![0i16; chunk]; engines.len()];
+
     let samples_max    = max_ms * args.rate as u64 / 1_000;
     let mut total      = 0u64;
 
@@ -360,26 +352,18 @@ fn main() -> Result<()> {
         let want = chunk.min((samples_max - total) as usize);
 
         if args.stems {
-            let engines = [&eng_left, &eng_right];
-            for (c_idx, engine) in engines.iter().enumerate() {
-                for v_idx in 0..3 {
-                    // Mute all, unmute current voice (0, 1, 2)
-                    for m in 0..3 {
-                        unsafe { SidPlayFp_mute(engine.engine, 0, m, m == v_idx); }
-                    }
-                    let buf_idx = c_idx as usize * 3 + v_idx as usize;
-                    unsafe { SidPlayFp_play(engine.engine, buffers[buf_idx].as_mut_ptr(), want as u32); }
-                }
+            for (e_idx, eng) in engines.iter().enumerate() {
+                unsafe { SidPlayFp_play(eng.engine, buffers[e_idx].as_mut_ptr(), want as u32); }
             }
             for i in 0..want {
-                for c in 0..6 {
-                    wavs[c].write_sample(buffers[c][i])?;
+                for e_idx in 0..6 {
+                    wavs[e_idx].write_sample(buffers[e_idx][i])?;
                 }
             }
             total += want as u64;
         } else {
-            let got_l = unsafe { SidPlayFp_play(eng_left.engine, buffers[0].as_mut_ptr(), want as u32) } as usize;
-            let got_r = unsafe { SidPlayFp_play(eng_right.engine, buffers[1].as_mut_ptr(), want as u32) } as usize;
+            let got_l = unsafe { SidPlayFp_play(engines[0].engine, buffers[0].as_mut_ptr(), want as u32) } as usize;
+            let got_r = unsafe { SidPlayFp_play(engines[1].engine, buffers[1].as_mut_ptr(), want as u32) } as usize;
             let got = got_l.min(got_r);
             if got == 0 { break; }
             for i in 0..got {
@@ -390,7 +374,7 @@ fn main() -> Result<()> {
         }
 
         if total >= next_prog {
-            let pos_ms = unsafe { eng_left.time_ms() };
+            let pos_ms = unsafe { engines[0].time_ms() };
             eprint!(
                 "\r  Rendered {:.1} s  (engine pos: {:.1} s) …    ",
                 total as f64 / args.rate as f64,
