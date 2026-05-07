@@ -279,7 +279,17 @@ fn main() -> Result<()> {
     };
 
     let detected_duration = if let (Some(db), Some(md5)) = (&db, &md5) {
-        db.get(md5, tune_num)
+        let duration = db.get(md5, tune_num);
+        if duration.is_some() {
+            duration
+        } else {
+            let path_str = args.input.to_string_lossy();
+            let duration = db.get_by_path(&path_str, tune_num);
+            if duration.is_some() {
+                eprintln!("⚠️ WARNING: MD5 mismatch. Fallback to filename lookup used.");
+            }
+            duration
+        }
     } else {
         None
     };

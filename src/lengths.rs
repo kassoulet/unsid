@@ -6,6 +6,7 @@ use std::path::Path;
 
 pub struct SongLengths {
     lengths: HashMap<String, Vec<u32>>, // MD5 -> [length in seconds, ...]
+    paths:   HashMap<String, Vec<u32>>, // Path -> [length in seconds, ...]
 }
 
 impl SongLengths {
@@ -13,6 +14,7 @@ impl SongLengths {
         let file = File::open(path).context("Failed to open Songlengths.txt")?;
         let reader = BufReader::new(file);
         let mut lengths = HashMap::new();
+        let mut paths = HashMap::new();
 
         for line in reader.lines() {
             let line = line?;
@@ -29,8 +31,9 @@ impl SongLengths {
             let md5 = parts[0].to_lowercase();
             let rest = parts[1];
             
-            // Remove comment
-            let data = rest.split(';').next().unwrap_or("").trim();
+            let mut parts_rest = rest.split(';');
+            let data = parts_rest.next().unwrap_or("").trim();
+            let path_part = parts_rest.next().map(|s| s.trim()).unwrap_or("");
             
             let mut song_times = Vec::new();
             for time_str in data.split_whitespace() {
@@ -40,17 +43,26 @@ impl SongLengths {
             }
             
             if !song_times.is_empty() {
-                lengths.insert(md5, song_times);
+                lengths.insert(md5, song_times.clone());
+                if !path_part.is_empty() {
+                    paths.insert(path_part.to_lowercase(), song_times);
+                }
             }
         }
 
-        Ok(Self { lengths })
+        Ok(Self { lengths, paths })
     }
 
     pub fn get(&self, md5: &str, tune: u32) -> Option<u32> {
         let md5_lower = md5.to_lowercase();
         self.lengths.get(&md5_lower).and_then(|times| {
-            // Tune index is 1-based in HVSC/sidplayfp
+            let idx = (tune.saturating_sub(1)) as usize;
+            times.get(idx).copied()
+        })
+    }
+
+    pub fn get_by_path(&self, path: &str, tune: u32) -> Option<u32> {
+        self.paths.get(&path.to_lowercase()).and_then(|times| {
             let idx = (tune.saturating_sub(1)) as usize;
             times.get(idx).copied()
         })
