@@ -8,42 +8,17 @@ Right channel  →  MOS 8580  (clean, precise, refined filters)
 ```
 
 `unsid` renders the same Commodore 64 `.sid` file simultaneously through
-**two independent emulation engines**, each locked to a different SID chip
-model.  The subtle but audible timbral differences between the chips — filter
-saturation, waveform DC offset, combined-waveform texture — create an organic
-stereo width that simple panning or reverb cannot replicate.
+**multiple independent emulation engines** to create an organic stereo width
+or isolated per-voice stems.
 
 ---
 
-## How it works
+## Features
 
-```
-                      ┌─────────────────────────────┐
-                      │    SID file (mono data)     │
-                      └──────────────┬──────────────┘
-                                     │  same bytes
-                        ┌────────────┴────────────┐
-                        ▼                         ▼
-              ┌──────────────────┐    ┌──────────────────┐
-              │  sidplayfp       │    │  sidplayfp        │
-              │  engine  A       │    │  engine  B        │
-              │                  │    │                   │
-              │  ReSIDfp         │    │  ReSIDfp          │
-              │  MOS 6581        │    │  MOS 8580         │
-              │  (forced)        │    │  (forced)         │
-              └────────┬─────────┘    └────────┬──────────┘
-                       │ i16 mono              │ i16 mono
-                       ▼                       ▼
-              ┌─────────────────────────────────────────┐
-              │         interleave L/R samples          │
-              └──────────────────┬──────────────────────┘
-                                 ▼
-                      stereo 16-bit PCM WAV
-```
-
-Each engine gets its own `ReSIDfpBuilder` with `create(1)` (one chip), its
-own `SidConfig` with `forceSidModel = true`, and is loaded from the same
-`SidTune` pointer (libsidplayfp does not mutate tune data on load).
+- **Stereo Mode**: Renders the SID through a 6581 and 8580 simultaneously.
+- **Stems Mode**: Parallel rendering of individual voices (3 per chip) as separate mono WAVs.
+- **Flexible Duration**: Supports seconds or `M:SS` format (e.g., `6:12`).
+- **Robust Detection**: Automatically detects song duration via MD5, with fallback to filename lookup.
 
 ---
 
@@ -54,23 +29,6 @@ own `SidConfig` with `forceSidModel = true`, and is loaded from the same
 | **libsidplayfp ≥ 2.0** | `apt install libsidplayfp-dev` / `brew install libsidplayfp` |
 | **Rust ≥ 1.70** | |
 | **C++ toolchain** | `g++` or `clang++` (needed by the sys crate's build script) |
-
----
-
-## Installation
-
-```bash
-cargo install --git https://github.com/you/unsid
-```
-
-Or from source:
-
-```bash
-git clone https://github.com/you/unsid
-cd unsid
-cargo build --release
-# binary at target/release/unsid
-```
 
 ---
 
@@ -86,7 +44,8 @@ Options:
   -o, --output <PATH>       Output WAV file  [default: <input>.wav]
   -n, --tune <N>            Sub-tune number (0 = file default)  [default: 0]
   -r, --rate <HZ>           Sample rate in Hz                   [default: 44100]
-  -d, --duration <SECS>     Max render length in seconds        [default: 300]
+  -d, --duration <DUR>      Max duration in seconds or M:SS     [default: 0]
+      --stems               Render 6 individual voice stems (3x2)
       --chunk <SAMPLES>     Render chunk size                   [default: 4096]
       --filter-6581 <F>     6581 filter curve 0.0–1.0           [default: 0.5]
       --filter-8580 <F>     8580 filter curve 0.0–1.0           [default: 0.5]
@@ -97,19 +56,14 @@ Options:
 ### Examples
 
 ```bash
-# Quick convert — output is 'song.wav' next to the input
+# Convert to stereo — output is 'song.wav'
 unsid song.sid
 
-# 48 kHz, sub-tune 3, 2 minutes max
-unsid -r 48000 -n 3 -d 120 -o out.wav tune.sid
+# Convert with duration as M:SS
+unsid song.sid -o out.wav --duration 6:12
 
-# Exaggerate the chip character difference
-unsid --filter-6581 0.8 --filter-8580 0.2 song.sid
-
-# Render all sub-tunes in a loop (bash)
-for n in $(seq 1 10); do
-    unsid -n $n -o "song_${n}.wav" song.sid
-done
+# Generate 6 parallel stem files (3 voices x 2 chips)
+unsid song.sid --stems
 ```
 
 ---
