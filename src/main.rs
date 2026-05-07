@@ -48,9 +48,9 @@ struct Args {
     #[arg(short = 'r', long, default_value = "44100")]
     rate: u32,
 
-    /// Maximum render duration in seconds (0 = 5-minute safety cap)
+    /// Maximum render duration in seconds or M:SS format (0 = 5-minute safety cap)
     #[arg(short, long, default_value = "0")]
-    duration: u32,
+    duration: String,
 
     /// Samples per render chunk  (higher = fewer syscalls, more latency)
     #[arg(long, default_value = "4096")]
@@ -71,6 +71,20 @@ struct Args {
     /// Output individual chips as separate mono WAVs
     #[arg(long)]
     stems: bool,
+}
+
+fn parse_duration(s: &str) -> Result<u32> {
+    if let Ok(secs) = s.parse::<u32>() {
+        return Ok(secs);
+    }
+    let parts: Vec<&str> = s.split(':').collect();
+    if parts.len() == 2 {
+        let mins = parts[0].parse::<u32>()?;
+        let secs = parts[1].parse::<u32>()?;
+        Ok(mins * 60 + secs)
+    } else {
+        bail!("Invalid duration format. Use seconds or M:SS")
+    }
 }
 
 // ── Tiny helpers ─────────────────────────────────────────────────────────────
@@ -239,6 +253,8 @@ fn main() -> Result<()> {
         None
     };
 
+    let dur_secs = parse_duration(&args.duration)?;
+
     let md5 = unsafe {
         let p = SidTune_MD5(tune);
         if p.is_null() {
@@ -268,20 +284,20 @@ fn main() -> Result<()> {
         None
     };
 
-    if detected_duration.is_none() && args.duration == 0 {
+    if detected_duration.is_none() && dur_secs == 0 {
         eprintln!("⚠️ WARNING: Song duration not detected. Using 5-minute safety cap.");
     }
 
-    let max_ms: u64 = if args.duration > 0 {
-        args.duration as u64 * 1_000
+    let max_ms: u64 = if dur_secs > 0 {
+        dur_secs as u64 * 1_000
     } else if let Some(d) = detected_duration {
         d as u64 * 1_000
     } else {
         300_000 // 5-minute safety cap
     };
 
-    let dur_label = if args.duration > 0 {
-        format!("{} s (CLI)", args.duration)
+    let dur_label = if dur_secs > 0 {
+        format!("{} s (CLI)", dur_secs)
     } else if let Some(d) = detected_duration {
         format!("{} s (detected)", d)
     } else {
