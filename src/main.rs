@@ -367,27 +367,21 @@ fn main() -> Result<()> {
 
         let want = chunk.min((samples_max - total) as usize);
 
-        if args.stems {
-            for (e_idx, eng) in engines.iter().enumerate() {
-                unsafe { SidPlayFp_play(eng.engine, buffers[e_idx].as_mut_ptr(), want as u32); }
-            }
-            for i in 0..want {
+        for (e_idx, eng) in engines.iter().enumerate() {
+            unsafe { SidPlayFp_play(eng.engine, buffers[e_idx].as_mut_ptr(), want as u32); }
+        }
+
+        for i in 0..want {
+            if args.stems {
                 for e_idx in 0..6 {
                     wavs[e_idx].write_sample(buffers[e_idx][i])?;
                 }
+            } else {
+                wavs[0].write_sample(buffers[0][i])?; // L
+                wavs[0].write_sample(buffers[1][i])?; // R
             }
-            total += want as u64;
-        } else {
-            let got_l = unsafe { SidPlayFp_play(engines[0].engine, buffers[0].as_mut_ptr(), want as u32) } as usize;
-            let got_r = unsafe { SidPlayFp_play(engines[1].engine, buffers[1].as_mut_ptr(), want as u32) } as usize;
-            let got = got_l.min(got_r);
-            if got == 0 { break; }
-            for i in 0..got {
-                wavs[0].write_sample(buffers[0][i])?;
-                wavs[0].write_sample(buffers[1][i])?;
-            }
-            total += got as u64;
         }
+        total += want as u64;
 
         if total >= next_prog {
             let pos_ms = unsafe { engines[0].time_ms() };
