@@ -28,7 +28,6 @@ md5 = "0.7"
 
 # HTTP client for downloading missing database
 reqwest = { version = "0.11", features = ["blocking"] }
-rayon = "1.12.0"
 
 [profile.release]
 opt-level     = 3

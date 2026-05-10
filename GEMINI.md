@@ -44,3 +44,4 @@
 - ✅ Stems mode: Parallel rendering of individual voices (3x2)
 - ✅ Digiboost support for 8580
 - ✅ Support `M:SS` duration format
+- ⏳ Investigate thread-safety for parallel rendering (rayon) in stems mode
