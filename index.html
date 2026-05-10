@@ -50,7 +50,7 @@
         <p><code>unsid input.sid --stems</code></p>
 
         <h3>Song Length Detection</h3>
-        <p><code>unsid</code> automatically detects the duration of your SID files using the <code>Songlengths.txt</code> database. It first attempts an MD5 checksum lookup; if a match is not found, it falls back to a filename-based search.</p>
+        <p><code>unsid</code> automatically downloads the <code>Songlengths.txt</code> database if it is not present. It detects the duration of your SID files by first attempting an MD5 checksum lookup; if a match is not found, it falls back to a filename-based search.</p>
 
         <p><a href="https://github.com/kassoulet/unsid">View the source code on GitHub</a></p>
         </div>

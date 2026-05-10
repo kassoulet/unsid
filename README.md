@@ -70,7 +70,7 @@ unsid song.sid --stems
 
 ## Song Length Detection
 
-`unsid` automatically detects the duration of your SID files using the `Songlengths.txt` database. 
+`unsid` automatically downloads the `Songlengths.txt` database if it is missing. Once present, it detects the duration of your SID files using the database:
 
 1. **MD5 Lookup**: The tool calculates the MD5 hash of your `.sid` file and searches for a match in the database.
 2. **Filename Fallback**: If the MD5 hash is not found, it attempts to match the file's name against the database entries.
