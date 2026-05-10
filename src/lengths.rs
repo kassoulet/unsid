@@ -6,7 +6,7 @@ use std::path::Path;
 
 pub struct SongLengths {
     lengths: HashMap<String, Vec<u32>>, // MD5 -> [length in seconds, ...]
-    paths:   HashMap<String, Vec<u32>>, // Path -> [length in seconds, ...]
+    paths: HashMap<String, Vec<u32>>,   // Path -> [length in seconds, ...]
 }
 
 impl SongLengths {
@@ -23,8 +23,8 @@ impl SongLengths {
                 continue;
             }
 
-            if line.starts_with(';') {
-                current_path = line[1..].trim().to_string();
+            if let Some(path) = line.strip_prefix(';') {
+                current_path = path.trim().to_string();
                 continue;
             }
 
@@ -39,14 +39,14 @@ impl SongLengths {
 
             let md5 = parts[0].to_lowercase();
             let data = parts[1].trim();
-            
+
             let mut song_times = Vec::new();
             for time_str in data.split_whitespace() {
                 if let Some(seconds) = parse_time(time_str) {
                     song_times.push(seconds);
                 }
             }
-            
+
             if !song_times.is_empty() {
                 lengths.insert(md5, song_times.clone());
                 if !current_path.is_empty() {
@@ -70,14 +70,16 @@ impl SongLengths {
         let input_path = Path::new(path);
         if let Some(file_name) = input_path.file_name() {
             let file_name_lower = file_name.to_string_lossy().to_lowercase();
-            self.paths.iter().find(|(k, _)| {
-                let k_norm = k.replace('\\', "/");
-                k_norm.ends_with(&file_name_lower)
-            })
-            .and_then(|(_, times)| {
-                let idx = (tune.saturating_sub(1)) as usize;
-                times.get(idx).copied()
-            })
+            self.paths
+                .iter()
+                .find(|(k, _)| {
+                    let k_norm = k.replace('\\', "/");
+                    k_norm.ends_with(&file_name_lower)
+                })
+                .and_then(|(_, times)| {
+                    let idx = (tune.saturating_sub(1)) as usize;
+                    times.get(idx).copied()
+                })
         } else {
             None
         }
@@ -106,10 +108,10 @@ fn parse_time(s: &str) -> Option<u32> {
 pub fn download_db() -> Result<()> {
     println!("Songlengths.txt not found.");
     println!("Would you like to download it from HVSC? (y/n)");
-    
+
     let mut input = String::new();
     std::io::stdin().read_line(&mut input)?;
-    
+
     if input.trim().to_lowercase() == "y" {
         println!("Downloading Songlengths.txt...");
         let url = "https://www.c64.org/hvsc/Songlengths.txt";
