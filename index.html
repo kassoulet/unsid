@@ -52,6 +52,27 @@
         <h3>Song Length Detection</h3>
         <p><code>unsid</code> automatically downloads the <code>Songlengths.txt</code> database if it is not present. It detects the duration of your SID files by first attempting an MD5 checksum lookup; if a match is not found, it falls back to a filename-based search.</p>
 
+        <h3>CLI Options</h3>
+        <table style="width:100%; border-collapse: collapse; margin-bottom: 20px;">
+            <thead>
+                <tr style="border-bottom: 1px solid #ddd;">
+                    <th style="text-align: left; padding: 8px;">Option</th>
+                    <th style="text-align: left; padding: 8px;">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding: 8px;"><code>-o, --output</code></td><td style="padding: 8px;">Output WAV filename.</td></tr>
+                <tr><td style="padding: 8px;"><code>-n, --tune</code></td><td style="padding: 8px;">Sub-tune number (0 = default).</td></tr>
+                <tr><td style="padding: 8px;"><code>-r, --rate</code></td><td style="padding: 8px;">Sample rate in Hz (default: 44100).</td></tr>
+                <tr><td style="padding: 8px;"><code>-d, --duration</code></td><td style="padding: 8px;">Max duration in seconds or M:SS.</td></tr>
+                <tr><td style="padding: 8px;"><code>--stems</code></td><td style="padding: 8px;">Render 6 individual voice stems (3x2).</td></tr>
+                <tr><td style="padding: 8px;"><code>--chunk</code></td><td style="padding: 8px;">Render chunk size (default: 4096).</td></tr>
+                <tr><td style="padding: 8px;"><code>--filter-6581</code></td><td style="padding: 8px;">6581 filter curve 0.0–1.0.</td></tr>
+                <tr><td style="padding: 8px;"><code>--filter-8580</code></td><td style="padding: 8px;">8580 filter curve 0.0–1.0.</td></tr>
+                <tr><td style="padding: 8px;"><code>--digiboost</code></td><td style="padding: 8px;">Enable 8580 Digiboost.</td></tr>
+            </tbody>
+        </table>
+
         <p><a href="https://github.com/kassoulet/unsid">View the source code on GitHub</a></p>
         </div>
         </body>
