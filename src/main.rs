@@ -314,7 +314,7 @@ fn main() -> Result<()> {
         "300 s (safety cap)".to_string()
     };
     println!("\nRendering sub-tune #{tune_num} at {} Hz — max {dur_label}", args.rate);
-    
+
     // ── Build engines ───────────────────────────────────────────────────────
     let mut engines = Vec::new();
     if args.stems {
@@ -325,7 +325,7 @@ fn main() -> Result<()> {
                 };
                 unsafe {
                     for m in 0..3 {
-                        SidPlayFp_mute(eng.engine, 0, m, m == voice);
+                        SidPlayFp_mute(eng.engine, 0, m, m != voice);
                     }
                 }
                 engines.push(eng);
