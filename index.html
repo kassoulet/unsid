@@ -5,26 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>unsid - SID to Faux-Stereo WAV Converter</title>
     <style>
-        body { font-family: sans-serif; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 0 20px; background-color: #000; color: #fff; }
-        h1 { 
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 4rem; 
-            text-transform: uppercase;
-            color: #fff;
-            text-shadow: 4px 4px 0px #f00, 8px 8px 0px #00f;
-            margin-bottom: 20px;
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            line-height: 1.6; 
+            max-width: 700px; 
+            margin: 80px auto; 
+            padding: 0 20px; 
+            background-color: #f4f4f4; 
+            color: #333; 
         }
-        code { background: #333; padding: 2px 5px; border-radius: 3px; color: #0f0; }
-        a { color: #0af; }
+        h1 { color: #222; font-size: 2.5rem; margin-bottom: 0.5rem; }
+        p { color: #666; }
+        code { 
+            background: #e0e0e0; 
+            padding: 2px 6px; 
+            border-radius: 4px; 
+            font-family: monospace; 
+            color: #444;
+        }
+        a { color: #0070f3; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
     </style>
 </head>
 <body>
-    <h1>unsid</h1>
-    <p>A Rust-based CLI tool that converts Commodore 64 SID music files into "faux-stereo" WAV files by leveraging timbral differences between MOS 6581 and MOS 8580 chip models.</p>
-    <h2>Installation</h2>
-    <p><code>cargo install --path .</code></p>
-    <h2>Usage</h2>
-    <p><code>unsid input.sid -o output.wav</code></p>
-    <p><a href="https://github.com/kassoulet/unsid">View on GitHub</a></p>
+    <div class="box">
+        <h1>unsid</h1>
+        <p>A high-quality Rust-based CLI tool that converts Commodore 64 SID music files into "faux-stereo" WAV files. It creates an organic stereo width by rendering the same SID data through independent MOS 6581 and MOS 8580 emulation engines.</p>
+        
+        <h2>Installation</h2>
+        <p><code>cargo install --path .</code></p>
+        
+        <h2>Usage</h2>
+        <p><code>unsid input.sid -o output.wav</code></p>
+        
+        <p><a href="https://github.com/kassoulet/unsid">View the source code on GitHub</a></p>
+    </div>
 </body>
 </html>
